@@ -11,8 +11,19 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope;
 
+const revision = crypto.randomUUID();
+const additionalPrecache = [
+  { url: "/", revision },
+  { url: "/agenda", revision },
+  { url: "/notes", revision },
+  { url: "/tasks", revision },
+  { url: "/manifest.json", revision },
+  { url: "/icon-192x192.png", revision },
+  { url: "/icon-512x512.png", revision }
+];
+
 const serwist = new Serwist({
-  precacheEntries: self.__SW_MANIFEST,
+  precacheEntries: [...(self.__SW_MANIFEST || []), ...additionalPrecache],
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
