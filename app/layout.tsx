@@ -37,6 +37,7 @@ export const metadata: Metadata = {
 };
 
 import BottomNav from "../components/BottomNav";
+import ServiceWorkerRegister from "../components/ServiceWorkerRegister";
 
 export default function RootLayout({
   children,
@@ -49,6 +50,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="h-screen flex flex-col bg-[#0A0A0A] overflow-hidden text-white font-sans">
+        <ServiceWorkerRegister />
         <main className="flex-1 overflow-y-auto pb-20">
           {children}
         </main>
