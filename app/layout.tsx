@@ -66,6 +66,7 @@ export const metadata: Metadata = {
 import BottomNav from "../components/BottomNav";
 import ServiceWorkerRegister from "../components/ServiceWorkerRegister";
 import { Providers } from "../components/Providers";
+import QuickAddFAB from "../components/QuickAddFAB";
 
 export default function RootLayout({
   children,
@@ -84,6 +85,7 @@ export default function RootLayout({
           <main className="flex-1 overflow-y-auto pb-20">
             {children}
           </main>
+          <QuickAddFAB />
           <BottomNav />
         </Providers>
       </body>

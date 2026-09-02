@@ -51,6 +51,14 @@ export const translations = {
     chooseDate: "Choose date",
     noTasksSection: "No tasks",
 
+    // Quick Add
+    quickAdd: "Quick Add",
+    quickAddCancel: "Cancel",
+    quickAddTask: "Add Task",
+    quickAddNote: "Add Note",
+    quickAddAgenda: "Add Event",
+    quickAddFocus: "Start Focus",
+
     // Settings
     settingsTitle: "Settings",
     personalize: "Personalize",
@@ -123,6 +131,14 @@ export const translations = {
     chooseDate: "اختر التاريخ",
     noTasksSection: "لا توجد مهام",
 
+    // Quick Add
+    quickAdd: "إضافة سريعة",
+    quickAddCancel: "إلغاء",
+    quickAddTask: "إضافة مهمة",
+    quickAddNote: "إضافة ملاحظة",
+    quickAddAgenda: "إضافة موعد",
+    quickAddFocus: "بدء تركيز",
+
     // Settings
     settingsTitle: "الإعدادات",
     personalize: "التخصيص",
@@ -194,6 +210,14 @@ export const translations = {
     taskNoDate: "Sans date",
     chooseDate: "Choisir la date",
     noTasksSection: "Aucune tâche",
+
+    // Quick Add
+    quickAdd: "Ajout rapide",
+    quickAddCancel: "Annuler",
+    quickAddTask: "Ajouter tâche",
+    quickAddNote: "Ajouter note",
+    quickAddAgenda: "Ajouter événement",
+    quickAddFocus: "Démarrer Focus",
 
     // Settings
     settingsTitle: "Paramètres",
