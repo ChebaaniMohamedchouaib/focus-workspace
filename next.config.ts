@@ -8,5 +8,4 @@ const withSerwist = withSerwistInit({
 
 export default withSerwist({
   reactStrictMode: true,
-  turbopack: {},
 });

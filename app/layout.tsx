@@ -17,12 +17,39 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  userScalable: false, // لمنع التقريب العشوائي في الهاتف
 };
+
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3000"
+  ),
   title: "Focus Workspace",
-  description: "Stay in the moment.",
+  description: "Your ultimate offline-first productivity hub. Manage your time, agenda, and notes seamlessly.",
   manifest: "/manifest.json",
+  applicationName: "Focus Workspace",
+  keywords: ["productivity", "pomodoro", "timer", "offline", "workspace", "notes", "agenda"],
+  openGraph: {
+    type: "website",
+    title: "Focus Workspace | Stay in the moment",
+    description: "Your ultimate offline-first productivity hub. Manage your time, agenda, and notes seamlessly without internet.",
+    siteName: "Focus Workspace",
+    images: [{
+      url: "/icon-512x512.png",
+      width: 512,
+      height: 512,
+      alt: "Focus Workspace Cover"
+    }]
+  },
+  twitter: {
+    card: "summary",
+    title: "Focus Workspace",
+    description: "Your ultimate offline-first productivity hub.",
+    images: ["/icon-512x512.png"]
+  },
   appleWebApp: {
     capable: true, // يخبر الآيفون أنه تطبيق مستقل بدون شريط متصفح
     statusBarStyle: "black-translucent",
@@ -38,6 +65,7 @@ export const metadata: Metadata = {
 
 import BottomNav from "../components/BottomNav";
 import ServiceWorkerRegister from "../components/ServiceWorkerRegister";
+import { Providers } from "../components/Providers";
 
 export default function RootLayout({
   children,
@@ -46,15 +74,18 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      lang="ar"
+      dir="rtl"
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
     >
-      <body className="h-screen flex flex-col bg-[#0A0A0A] overflow-hidden text-white font-sans">
-        <ServiceWorkerRegister />
-        <main className="flex-1 overflow-y-auto pb-20">
-          {children}
-        </main>
-        <BottomNav />
+      <body className="h-screen flex flex-col bg-background overflow-hidden text-foreground font-sans">
+        <Providers>
+          <ServiceWorkerRegister />
+          <main className="flex-1 overflow-y-auto pb-20">
+            {children}
+          </main>
+          <BottomNav />
+        </Providers>
       </body>
     </html>
   );

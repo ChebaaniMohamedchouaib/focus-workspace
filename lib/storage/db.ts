@@ -24,12 +24,15 @@ export interface Appointment {
   date: string;
   time: string;
   location: string;
+  alertBefore?: number; // Minutes before the appointment
+  notified?: boolean;
 }
 
 export interface FollowUp {
   id?: number;
   text: string;
   done: boolean;
+  dueDate?: string | null;
 }
 
 export interface HistorySession {

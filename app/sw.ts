@@ -17,17 +17,28 @@ const additionalPrecache = [
   { url: "/agenda", revision },
   { url: "/notes", revision },
   { url: "/tasks", revision },
+  { url: "/settings", revision },
   { url: "/manifest.json", revision },
   { url: "/icon-192x192.png", revision },
   { url: "/icon-512x512.png", revision }
 ];
 
 const serwist = new Serwist({
-  precacheEntries: [...(self.__SW_MANIFEST || []), ...additionalPrecache],
+  precacheEntries: [...(self.__SW_MANIFEST || []), ...additionalPrecache, { url: "/~offline", revision }],
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching: defaultCache,
+  fallbacks: {
+    entries: [
+      {
+        url: "/~offline",
+        matcher({ request }) {
+          return request.destination === "document";
+        },
+      },
+    ],
+  },
 });
 
 serwist.addEventListeners();

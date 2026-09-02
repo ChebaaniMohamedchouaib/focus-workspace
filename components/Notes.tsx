@@ -1,68 +1,76 @@
 "use client";
 
+import { useState } from "react";
 import { useNotes } from "../hooks/useNotes";
+import { useSettings } from "./Providers";
 
 export default function Notes() {
-  const { notes, addNote, updateNote, deleteNote } = useNotes();
+  const { notes, addNote, deleteNote } = useNotes();
+  const { t } = useSettings();
+  const [content, setContent] = useState("");
+  const [color, setColor] = useState("#1a1a1a"); // Default color that matches input background
 
-  const handleAdd = () => {
-    addNote(""); // Add empty note
+  const handleAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!content.trim()) return;
+    await addNote(content, color);
+    setContent("");
   };
 
   return (
-    <section className="flex flex-col gap-4 flex-1">
-      <button 
-        onClick={handleAdd}
-        className="bg-white text-black px-4 py-3 rounded-xl text-sm font-bold w-full shadow-lg"
-      >
-        + إضافة قصاصة جديدة
-      </button>
+    <div className="p-5 flex flex-col gap-6 pb-24 w-full">
+      <form onSubmit={handleAdd} className="bg-card border border-border rounded-2xl p-4 flex flex-col gap-3">
+        <textarea 
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          placeholder={t("writeNote")}
+          rows={3}
+          className="bg-input border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:border-primary w-full resize-none"
+        />
+        <div className="flex justify-between items-center gap-2">
+          <div className="flex gap-2">
+            {['#1a1a1a', '#1e3a8a', '#14532d', '#7f1d1d', '#701a75'].map(c => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setColor(c)}
+                className={`w-6 h-6 rounded-full border-2 ${color === c ? 'border-primary' : 'border-transparent'}`}
+                style={{ backgroundColor: c }}
+              />
+            ))}
+          </div>
+          <button 
+            type="submit"
+            disabled={!content.trim()}
+            className="bg-primary text-primary-foreground px-5 py-2 rounded-xl text-sm font-semibold disabled:opacity-50 hover:opacity-90 transition-opacity"
+          >
+            {t("add")}
+          </button>
+        </div>
+      </form>
 
-      <div className="grid grid-cols-2 gap-3 pb-4">
+      <div className="grid grid-cols-2 gap-3">
         {notes.map((note) => (
           <div 
             key={note.id} 
-            className="rounded-2xl p-3 relative shadow-md flex flex-col h-40"
-            style={{ backgroundColor: note.color || '#141414', border: note.color === '#141414' ? '1px solid #222' : 'none' }}
+            className="rounded-2xl p-4 relative min-h-[120px] shadow-sm border border-border"
+            style={{ backgroundColor: note.color }}
           >
-            <div className="flex justify-between items-center mb-2">
-              <span className="text-[10px] text-gray-400 font-mono">
-                {new Date(note.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </span>
-              <button 
-                onClick={() => deleteNote(note.id)}
-                className="text-gray-500 hover:text-red-500 w-5 h-5 flex items-center justify-center rounded-full bg-black/20"
-                aria-label="Delete note"
-              >
-                ✕
-              </button>
-            </div>
-            
-            <textarea
-              value={note.content}
-              onChange={(e) => updateNote(note.id, e.target.value)}
-              placeholder="اكتب هنا..."
-              className="w-full bg-transparent text-sm text-gray-200 flex-1 focus:outline-none resize-none"
-            />
-
-            {/* Color picker circles */}
-            <div className="flex gap-1 mt-2 justify-end">
-              {['#141414', '#1e3a8a', '#14532d', '#7f1d1d', '#701a75'].map(color => (
-                <button
-                  key={color}
-                  onClick={() => updateNote(note.id, note.content, color)}
-                  className={`w-3 h-3 rounded-full border ${note.color === color ? 'border-white' : 'border-transparent'}`}
-                  style={{ backgroundColor: color }}
-                  aria-label="Change color"
-                />
-              ))}
-            </div>
+            <button 
+              onClick={() => note.id && deleteNote(note.id)}
+              className="absolute top-2 right-2 text-white/50 hover:text-white w-6 h-6 flex items-center justify-center rounded-full bg-black/20 transition-colors"
+              title="Delete"
+            >
+              ×
+            </button>
+            <p className="text-sm text-white whitespace-pre-wrap pr-4 mt-2">{note.content}</p>
           </div>
         ))}
       </div>
+      
       {notes.length === 0 && (
-        <p className="text-xs text-gray-500 text-center py-10">لا توجد قصاصات حالياً</p>
+        <p className="text-xs text-muted text-center py-4">{t("noNotes")}</p>
       )}
-    </section>
+    </div>
   );
 }
