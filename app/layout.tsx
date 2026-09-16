@@ -1,19 +1,11 @@
-import type { Metadata,Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
+// System font fallback — no Google Fonts network dependency
+const geistSans = { variable: "--font-geist-sans" };
+const geistMono = { variable: "--font-geist-mono" };
 export const viewport: Viewport = {
-  themeColor: "#0A0A0A",
+  themeColor: "#0D0E12",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -31,42 +23,13 @@ export const metadata: Metadata = {
   description: "Your ultimate offline-first productivity hub. Manage your time, agenda, and notes seamlessly.",
   manifest: "/manifest.json",
   applicationName: "Focus Workspace",
-  keywords: ["productivity", "pomodoro", "timer", "offline", "workspace", "notes", "agenda"],
-  openGraph: {
-    type: "website",
-    title: "Focus Workspace | Stay in the moment",
-    description: "Your ultimate offline-first productivity hub. Manage your time, agenda, and notes seamlessly without internet.",
-    siteName: "Focus Workspace",
-    images: [{
-      url: "/icon-512x512.png",
-      width: 512,
-      height: 512,
-      alt: "Focus Workspace Cover"
-    }]
-  },
-  twitter: {
-    card: "summary",
-    title: "Focus Workspace",
-    description: "Your ultimate offline-first productivity hub.",
-    images: ["/icon-512x512.png"]
-  },
-  appleWebApp: {
-    capable: true, // يخبر الآيفون أنه تطبيق مستقل بدون شريط متصفح
-    statusBarStyle: "black-translucent",
-    title: "Focus", // الاسم الذي يظهر على شاشة الآيفون
-    startupImage: [
-      "/icon-512x512.png" // صورة الغلاف (Splash Screen) التي تظهر أثناء الإقلاع
-    ],
-  },
-  icons: {
-    apple: "/icon-192x192.png", // الأيقونة المعتمدة لنظام آبل
-  },
 };
 
 import BottomNav from "../components/BottomNav";
 import ServiceWorkerRegister from "../components/ServiceWorkerRegister";
 import { Providers } from "../components/Providers";
 import QuickAddFAB from "../components/QuickAddFAB";
+import { AppShell } from "../components/ui/AppShell";
 
 export default function RootLayout({
   children,
@@ -79,14 +42,16 @@ export default function RootLayout({
       dir="rtl"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
     >
-      <body className="h-screen flex flex-col bg-background overflow-hidden text-foreground font-sans">
+      <body className="h-screen w-screen bg-black overflow-hidden text-foreground font-sans flex justify-center">
         <Providers>
           <ServiceWorkerRegister />
-          <main className="flex-1 overflow-y-auto pb-20">
-            {children}
-          </main>
-          <QuickAddFAB />
-          <BottomNav />
+          <AppShell>
+            <main className="flex-1 overflow-y-auto pb-20">
+              {children}
+            </main>
+            <QuickAddFAB />
+            <BottomNav />
+          </AppShell>
         </Providers>
       </body>
     </html>

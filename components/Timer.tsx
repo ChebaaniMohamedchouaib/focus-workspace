@@ -1,160 +1,161 @@
 "use client";
 
-import { useState } from "react";
 import { useTimerEngine } from "../hooks/useTimerEngine";
-import { useHistory } from "../hooks/useHistory";
 import { useSettings } from "./Providers";
+import { Play, Pause, RotateCcw } from "lucide-react";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
 
 export default function Timer() {
-  const { hours, minutes, seconds, isRunning, start, pause, reset, setDuration, currentTitle, setTitle } = useTimerEngine();
-  const { history, clearHistory } = useHistory();
+  const { 
+    hours, 
+    minutes, 
+    seconds, 
+    remaining, 
+    initialDuration, 
+    isRunning, 
+    isCompleted,
+    start, 
+    pause, 
+    reset, 
+    setDuration, 
+  } = useTimerEngine();
   const { t } = useSettings();
   
-  const [inputH, setInputH] = useState("");
-  const [inputM, setInputM] = useState("");
-  const [inputS, setInputS] = useState("");
-
-  const handleCustomTimeSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const h = parseInt(inputH || "0", 10);
-    const m = parseInt(inputM || "0", 10);
-    const s = parseInt(inputS || "0", 10);
-    const total = h * 3600 + m * 60 + s;
-    if (total > 0) {
-      setDuration(total);
-      setInputH("");
-      setInputM("");
-      setInputS("");
-    }
-  };
-
   const presets = [
-    { label: "15m", value: 900 },
-    { label: "25m", value: 1500 },
-    { label: "45m", value: 2700 },
-    { label: "60m", value: 3600 },
+    { label: "60", value: 3600 },
+    { label: "45", value: 2700 },
+    { label: "25", value: 1500 },
+    { label: "15", value: 900 },
   ];
 
+  // Circle dimensions
+  const radius = 110;
+  const stroke = 7;
+  const normalizedRadius = radius - stroke * 2;
+  const circumference = normalizedRadius * 2 * Math.PI;
+  
+  // Stroke dash offset calculation
+  const strokeDashoffset = initialDuration > 0 
+    ? circumference - (remaining / initialDuration) * circumference 
+    : 0;
+
+  const displayTime = hours === "00" 
+    ? `${minutes}:${seconds}` 
+    : `${hours}:${minutes}:${seconds}`;
+
   return (
-    <div className="flex flex-col gap-6 w-full">
-      <section className="bg-card border border-border rounded-2xl p-6 flex flex-col items-center">
+    <div className="flex flex-col gap-4 w-full">
+      <Card elevated className="flex flex-col items-center pt-5 pb-7 px-4 bg-surface/90 border-border/80 shadow-xl shadow-black/40">
         
-        {/* Task Title Input */}
-        <input
-          type="text"
-          value={currentTitle}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder={t("typeYourName")}
-          className="w-full bg-transparent border-b border-border text-center text-sm text-muted pb-2 mb-6 focus:outline-none focus:border-primary transition-colors"
-        />
-
-        <div className="text-7xl font-bold tracking-widest mb-6 font-mono text-foreground">
-          {hours === "00" ? `${minutes}:${seconds}` : `${hours}:${minutes}:${seconds}`}
-        </div>
-        
-        {/* Preset Buttons & Custom Input - Only show when not running */}
-        {!isRunning && (
-          <div className="flex flex-col gap-3 w-full mb-6">
-            <div className="flex gap-2 w-full">
-              {presets.map(preset => (
-                <button
-                  key={preset.value}
-                  onClick={() => setDuration(preset.value)}
-                  className="flex-1 bg-input border border-border py-2 rounded-xl text-xs font-semibold text-foreground hover:bg-primary hover:text-primary-foreground transition-colors"
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-            
-            <form onSubmit={handleCustomTimeSubmit} className="flex gap-2 w-full">
-              <div className="flex flex-1 gap-2">
-                <input 
-                  type="number" min="0" max="99" value={inputH} onChange={(e) => setInputH(e.target.value)}
-                  placeholder={t("hours")}
-                  className="w-full bg-input border border-border rounded-xl text-center py-2 text-sm text-foreground focus:outline-none focus:border-primary"
-                />
-                <span className="text-muted self-center font-bold">:</span>
-                <input 
-                  type="number" min="0" max="59" value={inputM} onChange={(e) => setInputM(e.target.value)}
-                  placeholder={t("minutes")}
-                  className="w-full bg-input border border-border rounded-xl text-center py-2 text-sm text-foreground focus:outline-none focus:border-primary"
-                />
-                <span className="text-muted self-center font-bold">:</span>
-                <input 
-                  type="number" min="0" max="59" value={inputS} onChange={(e) => setInputS(e.target.value)}
-                  placeholder={t("seconds")}
-                  className="w-full bg-input border border-border rounded-xl text-center py-2 text-sm text-foreground focus:outline-none focus:border-primary"
-                />
-              </div>
-              <button 
-                type="submit"
-                disabled={(!inputH && !inputM && !inputS)}
-                className="bg-primary text-primary-foreground px-4 py-2 rounded-xl text-sm font-semibold disabled:opacity-50 shrink-0 hover:opacity-90"
-              >
-                {t("apply")}
-              </button>
-            </form>
-          </div>
-        )}
-
-        <div className="flex gap-4 w-full">
-          <button
-            onClick={isRunning ? pause : start}
-            className={`flex-1 py-3 rounded-xl font-semibold text-sm ${
-              isRunning ? "bg-active text-active-foreground" : "bg-primary text-primary-foreground hover:opacity-90"
-            }`}
-          >
-            {isRunning ? t("pause") : t("start")}
-          </button>
-          <button
-            onClick={() => reset()}
-            className="flex-1 py-3 rounded-xl font-semibold text-sm bg-input border border-border text-foreground hover:bg-border"
-          >
-            {t("reset")}
-          </button>
-        </div>
-      </section>
-
-      {/* History Log */}
-      <section className="bg-card border border-border rounded-2xl p-5">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-xs font-bold text-muted tracking-wider">{t("history")}</h3>
-          {history.length > 0 && (
-            <button onClick={clearHistory} className="text-xs text-red-500 hover:text-red-600">
-              {t("clearAll")}
-            </button>
-          )}
-        </div>
-        <div className="flex flex-col gap-3">
-          {history.map((session) => {
-            const mins = Math.floor(session.duration / 60);
-            const date = new Date(session.completedAt);
-            const timeString = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            const dateString = date.toLocaleDateString();
-            const sessionName = session.title ? session.title : t("focusSession");
-            
+        {/* Preset Selector Bar */}
+        <div className="flex items-center gap-2 mb-6 w-full max-w-xs justify-center">
+          {presets.map(preset => {
+            const isSelected = initialDuration === preset.value;
             return (
-              <div key={session.id} className="flex justify-between items-center bg-input p-3 rounded-xl border border-border">
-                <div className="flex items-center gap-3">
-                  <span className="text-xl">🎓</span>
-                  <div className="flex flex-col">
-                    <span className="text-sm font-semibold text-foreground truncate max-w-[150px]">{sessionName}</span>
-                    <span className="text-[10px] text-muted">{mins}m</span>
-                  </div>
-                </div>
-                <div className="flex flex-col items-end text-xs text-muted shrink-0">
-                  <span>{timeString}</span>
-                  <span>{dateString}</span>
-                </div>
-              </div>
+              <button
+                key={preset.value}
+                onClick={() => !isRunning && setDuration(preset.value)}
+                disabled={isRunning}
+                className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold transition-all duration-200 text-center ${
+                  isSelected
+                    ? 'bg-primary text-primary-foreground shadow-[0_2px_10px_rgba(46,131,226,0.35)] scale-[1.02]'
+                    : 'bg-surface-elevated/80 border border-border/60 text-foreground-secondary hover:text-foreground hover:bg-surface-elevated'
+                } ${isRunning ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+              >
+                <span className="font-mono text-xs">{preset.label}</span>
+                <span className="text-[10px] ms-1 opacity-80">{t("minutes") || "د"}</span>
+              </button>
             );
           })}
-          {history.length === 0 && (
-            <p className="text-xs text-muted text-center py-4">{t("noSessions")}</p>
-          )}
         </div>
-      </section>
+
+        {/* Circular Countdown Display */}
+        <div className="relative flex items-center justify-center mb-6">
+          <svg
+            height={radius * 2}
+            width={radius * 2}
+            className="transform -rotate-90 drop-shadow-[0_0_12px_rgba(46,131,226,0.15)]"
+          >
+            {/* Background track */}
+            <circle
+              stroke="currentColor"
+              className="text-border/60"
+              fill="transparent"
+              strokeWidth={stroke}
+              r={normalizedRadius}
+              cx={radius}
+              cy={radius}
+            />
+            {/* Progress track */}
+            <circle
+              stroke="var(--color-primary)"
+              fill="transparent"
+              strokeWidth={stroke}
+              strokeDasharray={`${circumference} ${circumference}`}
+              style={{ strokeDashoffset }}
+              strokeLinecap="round"
+              r={normalizedRadius}
+              cx={radius}
+              cy={radius}
+              className="transition-all duration-700 ease-linear"
+            />
+          </svg>
+
+          {/* Center Info */}
+          <div className="absolute flex flex-col items-center justify-center pointer-events-none text-center">
+            <span className="text-[11px] font-medium text-muted tracking-wider mb-0.5">
+              {t("focusSession") || "وقت التركيز"}
+            </span>
+            <div className="text-4xl sm:text-5xl font-extrabold tracking-tight font-mono text-foreground">
+              {displayTime}
+            </div>
+            <div className="flex items-center gap-1.5 mt-2">
+              <span className={`w-2 h-2 rounded-full ${
+                isRunning 
+                  ? 'bg-primary animate-ping' 
+                  : isCompleted 
+                  ? 'bg-emerald-500' 
+                  : 'bg-muted/60'
+              }`} />
+              <span className="text-[10px] text-foreground-secondary font-medium">
+                {isRunning ? "جارِ التركيز..." : isCompleted ? "اكتملت الجلسة!" : "بانتظار البدء"}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Action Controls */}
+        <div className="flex items-center gap-3 w-full max-w-xs px-2">
+          <Button
+            onClick={() => reset()}
+            variant="secondary"
+            className="py-3 px-4 rounded-xl text-xs font-bold text-foreground-secondary hover:text-foreground"
+            title={t("reset") || "إعادة"}
+          >
+            <RotateCcw size={15} />
+            <span>{t("reset") || "إعادة"}</span>
+          </Button>
+
+          <Button
+            onClick={isRunning ? pause : start}
+            variant="primary"
+            className="flex-1 py-3 px-5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-[0_4px_16px_rgba(46,131,226,0.35)]"
+          >
+            {isRunning ? (
+              <>
+                <Pause size={17} fill="currentColor" />
+                <span>{t("pause") || "إيقاف"}</span>
+              </>
+            ) : (
+              <>
+                <Play size={17} fill="currentColor" className="ms-0.5" />
+                <span>{t("start") || "ابدأ"}</span>
+              </>
+            )}
+          </Button>
+        </div>
+      </Card>
     </div>
   );
 }

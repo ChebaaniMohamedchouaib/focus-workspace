@@ -16,6 +16,7 @@ export function useNotes() {
   };
 
   const updateNote = async (id: string, content: string, color?: string) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const changes: any = { content, updatedAt: Date.now() };
     if (color) changes.color = color;
     await db.notes.update(id, changes);

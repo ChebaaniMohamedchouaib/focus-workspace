@@ -1,10 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useSettings } from "../../components/Providers";
 
 export default function OfflinePage() {
-  const { t } = useSettings();
 
   return (
     <div className="p-5 flex flex-col items-center justify-center h-full gap-6 text-center">

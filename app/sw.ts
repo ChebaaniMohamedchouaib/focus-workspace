@@ -11,20 +11,34 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope;
 
-const revision = crypto.randomUUID();
-const additionalPrecache = [
-  { url: "/", revision },
-  { url: "/agenda", revision },
-  { url: "/notes", revision },
-  { url: "/tasks", revision },
-  { url: "/settings", revision },
-  { url: "/manifest.json", revision },
-  { url: "/icon-192x192.png", revision },
-  { url: "/icon-512x512.png", revision }
+const safeRevision =
+  typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `${Date.now()}`;
+
+const manifestEntries = self.__SW_MANIFEST || [];
+const manifestUrls = new Set(
+  manifestEntries.map((entry) => (typeof entry === "string" ? entry : entry.url))
+);
+
+const routesToPrecache = [
+  "/",
+  "/agenda",
+  "/notes",
+  "/tasks",
+  "/settings",
+  "/~offline",
 ];
 
+const additionalPrecache: PrecacheEntry[] = routesToPrecache
+  .filter((url) => !manifestUrls.has(url))
+  .map((url) => ({
+    url,
+    revision: safeRevision,
+  }));
+
 const serwist = new Serwist({
-  precacheEntries: [...(self.__SW_MANIFEST || []), ...additionalPrecache, { url: "/~offline", revision }],
+  precacheEntries: [...manifestEntries, ...additionalPrecache],
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,

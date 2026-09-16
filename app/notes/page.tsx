@@ -1,12 +1,18 @@
+"use client";
+
 import Notes from "../../components/Notes";
+import { PageHeader } from "../../components/ui/PageHeader";
+import { useSettings } from "../../components/Providers";
 
 export default function NotesPage() {
+  const { t } = useSettings();
+
   return (
-    <div className="p-5 h-full flex flex-col">
-      <header className="mb-6 shrink-0">
-        <h1 className="text-xl font-bold">Sticky Notes</h1>
-        <p className="text-sm text-gray-400">Capture your thoughts.</p>
-      </header>
+    <div className="p-4 flex flex-col gap-5 max-w-md mx-auto pb-28">
+      <PageHeader 
+        title={t("navNotes") || "الملاحظات اللاصقة"} 
+        subtitle="تدوين الأفكار والملاحظات والخواطر السريعة"
+      />
       <Notes />
     </div>
   );

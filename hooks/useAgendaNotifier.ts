@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/storage/db';
 import { useSettings } from '../components/Providers';
+import { sendLocalNotification } from '../utils/notifications';
 
 export function useAgendaNotifier() {
   const { t } = useSettings();
@@ -37,20 +38,16 @@ export function useAgendaNotifier() {
 
         // If the calculated alert time is exactly now and hasn't been notified yet
         if (apt.date === today && targetTimeStr === currentTime && !apt.notified) {
-          
-          if (Notification.permission === 'granted') {
-            try {
-              // Mark it as notified FIRST to prevent multiple triggers if something fails
-              await db.appointments.update(apt.id!, { notified: true });
-              
-              new Notification(t("agendaNotificationTitle"), {
-                body: apt.title + (apt.location ? ` - ${apt.location}` : ""),
-                icon: '/icon-192x192.png',
-                vibrate: [200, 100, 200, 100, 200]
-              } as any);
-            } catch (err) {
-              console.error("Failed to send agenda notification", err);
-            }
+          try {
+            // Mark it as notified FIRST to prevent multiple triggers if something fails
+            await db.appointments.update(apt.id!, { notified: true });
+            
+            await sendLocalNotification(
+              t("agendaNotificationTitle"),
+              apt.title + (apt.location ? ` - ${apt.location}` : "")
+            );
+          } catch (err) {
+            console.error("Failed to send agenda notification", err);
           }
         }
       });

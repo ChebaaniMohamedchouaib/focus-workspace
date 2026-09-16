@@ -57,6 +57,7 @@ export function useTimerEngine() {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timerDoc?.isRunning]);
 
   // Actions

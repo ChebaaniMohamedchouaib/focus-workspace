@@ -16,6 +16,8 @@ interface SettingsContextType {
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
+import { NotificationToast } from "./ui/NotificationToast";
+
 export function Providers({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>("dark");
   const [language, setLanguageState] = useState<Language>("ar");
@@ -24,6 +26,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Read from localStorage on mount
     const savedTheme = localStorage.getItem("theme") as Theme;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (savedTheme) setThemeState(savedTheme);
 
     const savedLang = localStorage.getItem("language") as Language;
@@ -64,14 +67,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return translations[language][key] || translations["en"][key] || key;
   };
 
-  // Prevent hydration mismatch by not rendering children until mounted
   if (!mounted) {
-    return <div className="min-h-screen bg-[#0A0A0A] dark:bg-[#0A0A0A]" />; // Fallback while loading settings
+    return <div className="min-h-screen bg-background" />; // Fallback while loading settings
   }
 
   return (
     <SettingsContext.Provider value={{ theme, setTheme, language, setLanguage, t }}>
       <AgendaNotifierManager />
+      <NotificationToast />
       {children}
     </SettingsContext.Provider>
   );

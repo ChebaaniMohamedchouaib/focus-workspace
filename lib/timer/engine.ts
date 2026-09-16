@@ -7,6 +7,7 @@ export function calculateDerivedState(state: TimerState | undefined) {
       minutes: "25",
       seconds: "00",
       remaining: 1500,
+      initialDuration: 1500,
       isRunning: false,
       isCompleted: false
     };
@@ -27,6 +28,7 @@ export function calculateDerivedState(state: TimerState | undefined) {
     minutes: m,
     seconds: s,
     remaining: currentRemaining,
+    initialDuration: state.initialDuration,
     isRunning: state.isRunning,
     isCompleted: state.isCompleted
   };

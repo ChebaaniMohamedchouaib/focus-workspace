@@ -3,114 +3,192 @@
 import { useState } from "react";
 import { useAppointments } from "../hooks/useAppointments";
 import { useSettings } from "./Providers";
+import { Card } from "./ui/Card";
+import { Button } from "./ui/Button";
+import { Badge } from "./ui/Badge";
+import { IconButton } from "./ui/IconButton";
+import { Trash2, Clock, MapPin, Bell, Calendar as CalendarIcon, Plus, X } from "lucide-react";
+import { getLocalDateString } from "../lib/utils/taskDate";
 
 export default function Appointments() {
   const { appointments, addAppointment, deleteAppointment } = useAppointments();
   const { t, language } = useSettings();
-  const [title, setTitle] = useState("");
-  const [time, setTime] = useState("");
-  const [location, setLocation] = useState("");
-  const [alertBefore, setAlertBefore] = useState(0);
 
-  const handleAdd = async (e: React.FormEvent) => {
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [title, setTitle] = useState("");
+  const [date, setDate] = useState(getLocalDateString());
+  const [time, setTime] = useState("10:00");
+  const [location, setLocation] = useState("");
+  const [alertBefore, setAlertBefore] = useState(15);
+
+  const todayStr = getLocalDateString();
+
+  const handleCreateAppointment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !time.trim()) return;
-    const todayDate = new Date().toISOString().split('T')[0];
-    await addAppointment(title, todayDate, time, location, alertBefore);
+    await addAppointment(title.trim(), date, time, location.trim(), alertBefore);
     setTitle("");
-    setTime("");
     setLocation("");
-    setAlertBefore(0);
+    setShowAddForm(false);
   };
 
   return (
-    <div className="p-5 flex flex-col gap-6 pb-24 w-full">
-      <form onSubmit={handleAdd} className="bg-card border border-border rounded-2xl p-4 flex flex-col gap-3">
-        <input 
-          type="text" 
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder={t("addAppointment")}
-          className="bg-input border border-border rounded-xl px-4 py-2 text-sm text-foreground focus:outline-none focus:border-primary w-full"
-        />
-        <div className="flex gap-2 w-full">
-          <input 
-            type="time" 
-            value={time}
-            onChange={(e) => setTime(e.target.value)}
-            className="flex-1 bg-input border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:border-primary"
-          />
-          <input 
-            type="text" 
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            placeholder={t("location")}
-            className="flex-1 bg-input border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:border-primary"
-          />
+    <div className="flex flex-col gap-4 w-full">
+      {/* Top Action Bar */}
+      <div className="flex justify-between items-center px-1">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold text-foreground">
+            {language === "ar" ? "قائمة المواعيد" : "Appointments List"}
+          </span>
+          <Badge variant="primary" size="sm">
+            {appointments.length}
+          </Badge>
         </div>
-        
-        <div className="flex items-center gap-2 mt-1">
-          <label className="text-xs text-muted font-medium whitespace-nowrap">{t("alertMe")}:</label>
-          <input 
-            type="number" 
-            min="0"
-            max="1440"
-            value={alertBefore === 0 ? "" : alertBefore}
-            onChange={(e) => setAlertBefore(Number(e.target.value) || 0)}
-            placeholder="0"
-            className="w-20 bg-input border border-border rounded-xl px-3 py-2 text-sm text-center text-foreground focus:outline-none focus:border-primary"
-          />
-          <span className="text-xs text-muted font-medium">{t("minsBefore")}</span>
-        </div>
-
-        <button 
-          type="submit"
-          disabled={!title.trim() || !time.trim()}
-          className="bg-primary text-primary-foreground px-4 py-2 rounded-xl text-sm font-semibold disabled:opacity-50 hover:opacity-90 transition-opacity w-full mt-2"
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => setShowAddForm(!showAddForm)}
+          className="gap-1.5 text-xs font-bold"
         >
-          {t("add")}
-        </button>
-      </form>
+          {showAddForm ? <X size={14} /> : <Plus size={14} />}
+          <span>{showAddForm ? (t("quickAddCancel") || "إلغاء") : (t("addAppointment") || "موعد جديد")}</span>
+        </Button>
+      </div>
 
-      <div className="flex flex-col gap-3">
-        {appointments.map((apt) => {
-          return (
-            <div key={apt.id} className="bg-card border border-border rounded-2xl p-4 relative">
-              <button 
-                onClick={() => apt.id && deleteAppointment(apt.id)}
-                className="absolute top-4 right-4 text-muted hover:text-red-500 w-6 h-6 flex items-center justify-center rounded-full bg-input transition-colors"
-                title="Delete"
-              >
-                ×
-              </button>
-              <div className="flex flex-col gap-2 pr-8">
-                <span className="text-sm font-semibold text-foreground">{apt.title}</span>
-                <div className="flex items-center gap-3 text-xs text-muted flex-wrap">
-                  <span className="flex items-center gap-1">
-                    🕒 {apt.time}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    📅 {t("today")}
-                  </span>
-                  {apt.location && (
-                    <span className="flex items-center gap-1 truncate max-w-[120px]">
-                      📍 {apt.location}
-                    </span>
-                  )}
-                  {apt.alertBefore !== undefined && apt.alertBefore > 0 && (
-                    <span className="flex items-center gap-1 text-primary">
-                      🔔 -{apt.alertBefore}m
-                    </span>
-                  )}
-                </div>
+      {/* Add Appointment Inline Form */}
+      {showAddForm && (
+        <Card elevated className="flex flex-col gap-3 p-4 bg-surface-elevated/90 border-primary/30 shadow-lg">
+          <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+            <CalendarIcon size={14} className="text-primary" /> {t("addAppointment")}
+          </h4>
+          <form onSubmit={handleCreateAppointment} className="flex flex-col gap-3">
+            <input
+              type="text"
+              autoFocus
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="عنوان الموعد أو المحاضرة..."
+              className="w-full bg-input border border-border/70 rounded-xl p-2.5 text-xs text-foreground placeholder:text-muted focus:outline-none focus:border-primary"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] text-muted">التاريخ</span>
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="bg-input border border-border/70 rounded-xl p-2 text-xs text-foreground focus:outline-none"
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] text-muted">التوقيت</span>
+                <input
+                  type="time"
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                  className="bg-input border border-border/70 rounded-xl p-2 text-xs text-foreground focus:outline-none font-mono"
+                />
               </div>
             </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="المكان أو القاعة..."
+                className="bg-input border border-border/70 rounded-xl p-2 text-xs text-foreground placeholder:text-muted focus:outline-none"
+              />
+              <div className="flex items-center gap-2 bg-input border border-border/70 rounded-xl px-2.5 py-1.5">
+                <Bell size={13} className="text-amber-400 shrink-0" />
+                <span className="text-[11px] text-muted shrink-0">تنبيه قبل:</span>
+                <select
+                  value={alertBefore}
+                  onChange={(e) => setAlertBefore(Number(e.target.value))}
+                  className="bg-transparent text-xs text-foreground focus:outline-none flex-1"
+                >
+                  <option value={0} className="bg-surface text-foreground">بدون</option>
+                  <option value={5} className="bg-surface text-foreground">5 د</option>
+                  <option value={15} className="bg-surface text-foreground">15 د</option>
+                  <option value={30} className="bg-surface text-foreground">30 د</option>
+                  <option value={60} className="bg-surface text-foreground">1 س</option>
+                </select>
+              </div>
+            </div>
+
+            <Button type="submit" size="sm" disabled={!title.trim() || !time.trim()} className="font-bold mt-1">
+              {t("add")}
+            </Button>
+          </form>
+        </Card>
+      )}
+
+      {/* Appointments List */}
+      <div className="flex flex-col gap-2.5">
+        {appointments.map((apt) => {
+          const isToday = apt.date === todayStr;
+          return (
+            <Card 
+              key={apt.id} 
+              className={`relative flex flex-col gap-2.5 p-3.5 rounded-2xl transition-all border ${
+                isToday 
+                  ? 'bg-surface/90 border-primary/30 shadow-sm' 
+                  : 'bg-surface/70 border-border/60 hover:bg-surface-elevated/70'
+              }`}
+            >
+              <div className="flex justify-between items-start">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-xs font-bold text-foreground">{apt.title}</h3>
+                  {isToday ? (
+                    <Badge variant="success" size="sm">{t("today")}</Badge>
+                  ) : (
+                    <span className="text-[10px] text-muted font-mono">{apt.date}</span>
+                  )}
+                </div>
+                <IconButton 
+                  onClick={() => apt.id && deleteAppointment(apt.id)}
+                  variant="ghost"
+                  size="sm"
+                  className="text-muted hover:text-danger -me-1 -mt-1"
+                  title="Delete"
+                >
+                  <Trash2 size={14} />
+                </IconButton>
+              </div>
+              
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted">
+                <div className="flex items-center gap-1 font-mono text-foreground font-semibold px-2 py-0.5 rounded-md bg-surface-elevated border border-border/50">
+                  <Clock size={11} className="text-primary" />
+                  <span>{apt.time}</span>
+                </div>
+
+                {apt.location && (
+                  <div className="flex items-center gap-1 truncate max-w-[150px]">
+                    <MapPin size={11} className="text-muted shrink-0" />
+                    <span className="truncate">{apt.location}</span>
+                  </div>
+                )}
+
+                {apt.alertBefore !== undefined && apt.alertBefore > 0 && (
+                  <div className="flex items-center gap-1 text-amber-400 font-medium ms-auto">
+                    <Bell size={11} />
+                    <span>-{apt.alertBefore}m</span>
+                  </div>
+                )}
+              </div>
+            </Card>
           );
         })}
-        {appointments.length === 0 && (
-          <p className="text-xs text-muted text-center py-4">{t("agendaEmpty")}</p>
-        )}
       </div>
+
+      {appointments.length === 0 && (
+        <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-surface-elevated flex items-center justify-center text-border mb-3">
+            <CalendarIcon size={28} />
+          </div>
+          <p className="text-xs font-semibold text-muted">{t("agendaEmpty")}</p>
+        </div>
+      )}
     </div>
   );
 }
