@@ -13,8 +13,10 @@ import {
   Clock, 
   CheckSquare, 
   Flame,
-  Sparkles
+  Sparkles,
+  Edit3
 } from "lucide-react";
+import TaskModal from "./TaskModal";
 import { IconButton } from "./ui/IconButton";
 import { Card } from "./ui/Card";
 import { Badge } from "./ui/Badge";
@@ -23,13 +25,14 @@ import { Button } from "./ui/Button";
 type FilterTab = "all" | "today" | "thisWeek" | "completed";
 
 export default function FollowUps() {
-  const { followUps, toggleFollowUp, deleteFollowUp, addFollowUp } = useFollowUps();
+  const { followUps, toggleFollowUp, deleteFollowUp, addFollowUp, updateFollowUp } = useFollowUps();
   const { t, language } = useSettings();
 
   const [activeFilter, setActiveFilter] = useState<FilterTab>("all");
   const [newText, setNewText] = useState("");
   const [newDueDate, setNewDueDate] = useState(getLocalDateString());
   const [showAddForm, setShowAddForm] = useState(false);
+  const [activeTaskModal, setActiveTaskModal] = useState<FollowUp | null>(null);
 
   // Calculate real metrics
   const totalTasks = followUps.length;
@@ -204,19 +207,33 @@ export default function FollowUps() {
               {tasks.map((task) => (
                 <div 
                   key={task.id} 
-                  className={`flex justify-between items-center p-3 rounded-xl transition-all border border-border/40 ${
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setActiveTaskModal(task)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setActiveTaskModal(task);
+                    }
+                  }}
+                  className={`flex justify-between items-center p-3 rounded-xl transition-all border border-border/40 cursor-pointer group hover:border-primary/50 hover:shadow-sm select-none ${
                     task.done 
                       ? 'bg-surface/40 opacity-60' 
                       : 'bg-surface-elevated/50 hover:bg-surface-elevated/80'
                   }`}
+                  title={t("viewTask") || "انقر لعرض وتعديل المهمة"}
                 >
-                  <label className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer select-none">
-                    <div className="relative flex items-center justify-center w-5 h-5 shrink-0">
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <div 
+                      className="relative flex items-center justify-center w-5 h-5 shrink-0"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <input 
                         type="checkbox" 
                         checked={task.done}
                         onChange={() => task.id && toggleFollowUp(task.id, task.done)}
                         className="w-5 h-5 rounded-md border-border text-primary focus:ring-primary/40 cursor-pointer accent-primary"
+                        aria-label={task.text}
                       />
                     </div>
                     <div className="flex flex-col flex-1 min-w-0">
@@ -232,17 +249,30 @@ export default function FollowUps() {
                         </span>
                       )}
                     </div>
-                  </label>
+                  </div>
 
-                  <IconButton 
-                    onClick={() => task.id && deleteFollowUp(task.id)}
-                    variant="ghost"
-                    size="sm"
-                    className="text-muted hover:text-danger shrink-0"
-                    title="Delete"
-                  >
-                    <Trash2 size={14} />
-                  </IconButton>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span 
+                      className="opacity-0 group-hover:opacity-100 transition-opacity text-primary p-1"
+                      title={t("editTask") || "تعديل"}
+                    >
+                      <Edit3 size={13} />
+                    </span>
+
+                    <IconButton 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (task.id) deleteFollowUp(task.id);
+                      }}
+                      variant="ghost"
+                      size="sm"
+                      className="text-muted hover:text-danger shrink-0"
+                      title={t("deleteTask") || "حذف"}
+                      aria-label={t("deleteTask") || "حذف"}
+                    >
+                      <Trash2 size={14} />
+                    </IconButton>
+                  </div>
                 </div>
               ))}
             </Card>
@@ -259,6 +289,16 @@ export default function FollowUps() {
           <p className="text-xs font-semibold text-muted">{t("noTasksSection")}</p>
         </div>
       )}
+
+      {/* Task View & Edit Modal */}
+      <TaskModal
+        task={activeTaskModal}
+        isOpen={!!activeTaskModal}
+        onClose={() => setActiveTaskModal(null)}
+        onSave={updateFollowUp}
+        onDelete={deleteFollowUp}
+        onToggle={toggleFollowUp}
+      />
     </div>
   );
 }

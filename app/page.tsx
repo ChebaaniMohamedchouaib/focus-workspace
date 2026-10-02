@@ -8,6 +8,10 @@ import { db } from "../lib/storage/db";
 import { useSettings } from "../components/Providers";
 import { useTimerEngine } from "../hooks/useTimerEngine";
 import { useFollowUps } from "../hooks/useFollowUps";
+import { useNotes } from "../hooks/useNotes";
+import NoteModal from "../components/NoteModal";
+import TaskModal from "../components/TaskModal";
+import { Note, FollowUp } from "../lib/storage/db";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
 import { PageHeader } from "../components/ui/PageHeader";
@@ -33,14 +37,18 @@ import { ambientSound } from "../utils/ambientSound";
 export default function Home() {
   const { t, language } = useSettings();
   const { currentTitle, setTitle } = useTimerEngine();
-  const { toggleFollowUp, addFollowUp } = useFollowUps();
+  const { toggleFollowUp, addFollowUp, updateFollowUp, deleteFollowUp } = useFollowUps();
+  const { notes, addNote, updateNote, deleteNote } = useNotes();
   
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const [quickTaskText, setQuickTaskText] = useState("");
   const [quickNoteText, setQuickNoteText] = useState("");
   const [showNotifPrompt, setShowNotifPrompt] = useState(false);
+  const [selectedNoteModal, setSelectedNoteModal] = useState<Note | null>(null);
+  const [selectedTaskModal, setSelectedTaskModal] = useState<FollowUp | null>(null);
 
   const todayStr = getLocalDateString();
+  const recentNotes = notes.slice(0, 2);
 
   // Fetch real data from Dexie
   const followUps = useLiveQuery(() => db.followUps.toArray()) || [];
@@ -85,13 +93,7 @@ export default function Home() {
   const handleQuickAddNote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickNoteText.trim()) return;
-    await db.notes.add({
-      id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
-      content: quickNoteText.trim(),
-      color: "#1E212B",
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
+    await addNote(quickNoteText.trim(), "#1E212B");
     setQuickNoteText("");
   };
 
@@ -220,18 +222,41 @@ export default function Home() {
           {todayTasks.slice(0, 3).map(task => (
             <div 
               key={task.id} 
-              className="flex justify-between items-center p-2.5 rounded-xl bg-surface-elevated/40 hover:bg-surface-elevated transition-colors border border-border/30"
+              role="button"
+              tabIndex={0}
+              onClick={() => setSelectedTaskModal(task)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setSelectedTaskModal(task);
+                }
+              }}
+              className="flex justify-between items-center p-2.5 rounded-xl bg-surface-elevated/40 hover:bg-surface-elevated transition-colors border border-border/30 cursor-pointer select-none group"
+              title={t("viewTask") || "عرض وتعديل المهمة"}
             >
-              <label className="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">
-                <input 
-                  type="checkbox" 
-                  checked={task.done}
-                  onChange={() => task.id && toggleFollowUp(task.id, task.done)}
-                  className="w-4 h-4 rounded border-border text-primary focus:ring-primary/50 cursor-pointer accent-primary"
-                />
-                <span className="text-xs font-medium text-foreground truncate">{task.text}</span>
-              </label>
-              <Badge variant="primary" size="sm">مهم</Badge>
+              <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                <div 
+                  className="w-4 h-4 shrink-0 flex items-center justify-center"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <input 
+                    type="checkbox" 
+                    checked={task.done}
+                    onChange={() => task.id && toggleFollowUp(task.id, task.done)}
+                    className="w-4 h-4 rounded border-border text-primary focus:ring-primary/50 cursor-pointer accent-primary"
+                    aria-label={task.text}
+                  />
+                </div>
+                <span className={`text-xs font-medium truncate ${task.done ? 'line-through text-muted' : 'text-foreground'}`}>
+                  {task.text}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="text-[10px] text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+                  {t("editTask") || "تعديل"}
+                </span>
+                <Badge variant="primary" size="sm">مهم</Badge>
+              </div>
             </div>
           ))}
 
@@ -349,8 +374,63 @@ export default function Home() {
               </div>
             )}
           </form>
+
+          {/* Quick preview of recent notes */}
+          {recentNotes.length > 0 && (
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/40">
+              {recentNotes.map((note) => (
+                <div
+                  key={note.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setSelectedNoteModal(note)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedNoteModal(note);
+                    }
+                  }}
+                  className="p-2.5 rounded-xl border border-border/50 hover:border-primary/60 transition-all cursor-pointer flex flex-col justify-between min-h-[75px] shadow-sm select-none"
+                  style={{ backgroundColor: note.color || "#1E212B" }}
+                  title={t("viewNote") || "عرض وتعديل الملاحظة"}
+                >
+                  <p className="text-[11px] text-foreground/90 line-clamp-2 leading-relaxed">
+                    {note.content}
+                  </p>
+                  <div className="flex items-center justify-between text-[9px] text-muted/80 font-mono mt-1 pt-1 border-t border-white/5">
+                    <span>
+                      {new Date(note.updatedAt || note.createdAt).toLocaleDateString(language === "ar" ? "ar-DZ" : "en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </span>
+                    <span className="text-primary hover:underline">{t("editNote") || "تعديل"}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </Card>
       </section>
+
+      {/* Note View & Edit Modal on Home */}
+      <NoteModal
+        note={selectedNoteModal}
+        isOpen={!!selectedNoteModal}
+        onClose={() => setSelectedNoteModal(null)}
+        onSave={updateNote}
+        onDelete={deleteNote}
+      />
+
+      {/* Task View & Edit Modal on Home */}
+      <TaskModal
+        task={selectedTaskModal}
+        isOpen={!!selectedTaskModal}
+        onClose={() => setSelectedTaskModal(null)}
+        onSave={updateFollowUp}
+        onDelete={deleteFollowUp}
+        onToggle={toggleFollowUp}
+      />
     </div>
   );
 }

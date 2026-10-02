@@ -3,7 +3,7 @@
 import React from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../lib/storage/db';
-import { Bell, Search, User } from 'lucide-react';
+import { Bell, Search, User, HelpCircle } from 'lucide-react';
 import Link from 'next/link';
 import { requestNotificationPermission, sendLocalNotification } from '../../utils/notifications';
 
@@ -69,11 +69,19 @@ export function PageHeader({
         </div>
 
         {/* Action icons on opposite side */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           {rightAction ? (
             rightAction
           ) : (
             <>
+              <Link
+                href="/help"
+                aria-label="Help & Guide"
+                title="دليل الاستخدام والمساعدة"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-foreground hover:bg-surface-elevated transition-colors"
+              >
+                <HelpCircle size={17} />
+              </Link>
               <button 
                 type="button"
                 aria-label="Search" 

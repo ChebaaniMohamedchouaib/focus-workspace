@@ -22,8 +22,12 @@ import {
   Clock, 
   Bell, 
   Sparkles,
-  Save
+  Save,
+  HelpCircle,
+  ArrowLeft,
+  ArrowRight
 } from "lucide-react";
+import Link from "next/link";
 
 import { 
   getNotificationPermission, 
@@ -412,6 +416,31 @@ export default function SettingsPage() {
               }`} />
             </button>
           </div>
+        </div>
+      </Card>
+
+      {/* 5. User Guide & Help */}
+      <Card elevated className="flex flex-col gap-3 bg-gradient-to-br from-surface to-surface-elevated/90 border-primary/30 p-4 shadow-md">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-primary/20 text-primary flex items-center justify-center shrink-0">
+              <HelpCircle size={19} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-xs font-bold text-foreground">
+                {t("helpTitle") || "دليل استخدام Focus Workspace"}
+              </h3>
+              <p className="text-[11px] text-muted truncate mt-0.5">
+                {language === "ar" ? "شرح مفصل لجميع المزايا وكيفية استخدامها" : "Comprehensive guide to all features and tools"}
+              </p>
+            </div>
+          </div>
+          <Link href="/help" className="shrink-0">
+            <Button size="sm" variant="secondary" className="gap-1.5 text-xs font-bold">
+              <span>{language === "ar" ? "فتح الدليل" : "Open Guide"}</span>
+              {language === "ar" ? <ArrowLeft size={12} /> : <ArrowRight size={12} />}
+            </Button>
+          </Link>
         </div>
       </Card>
 

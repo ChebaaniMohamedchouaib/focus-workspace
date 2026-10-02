@@ -109,12 +109,11 @@ db.version(4).stores({
   settings: 'key'
 });
 
-// Explicit Initialization/Seeding Logic
+// Explicit Initialization & Dummy Data Cleanup Logic
 export async function initializeDefaults() {
-  const isSeeded = await db.settings.get('isSeeded');
-  
-  if (!isSeeded) {
-    // Seed default timer state
+  // Ensure default timer state exists
+  const currentTimer = await db.timer.get('current');
+  if (!currentTimer) {
     await db.timer.put({
       id: 'current',
       initialDuration: 1500, // 25 mins
@@ -123,43 +122,43 @@ export async function initializeDefaults() {
       isRunning: false,
       isCompleted: false,
     });
+  }
 
-    // Seed default sticky notes
-    await db.notes.bulkAdd([
-      {
-        id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
-        content: 'تجهيز بنية قاعدة البيانات لمشروع TechByCMC...',
-        color: '#141414',
-        createdAt: Date.now(),
-        updatedAt: Date.now()
-      },
-      {
-        id: crypto.randomUUID ? crypto.randomUUID() : (Date.now()+1).toString(),
-        content: 'أفكار لتصميم PWA: استخدام Bottom Navigation.',
-        color: '#1E1E1E',
-        createdAt: Date.now(),
-        updatedAt: Date.now()
-      }
-    ]);
+  // Clean up legacy dummy / mock data if present in IndexedDB
+  try {
+    const mockNotes = await db.notes.filter(n => 
+      n.content.includes('TechByCMC') || 
+      n.content.includes('أفكار لتصميم PWA')
+    ).toArray();
+    for (const note of mockNotes) {
+      if (note.id) await db.notes.delete(note.id);
+    }
 
-    // Seed default appointments
-    const today = new Date().toISOString().split('T')[0];
-    await db.appointments.bulkAdd([
-      { title: "محاضرة جامعة محمد خيضر بسكرة", date: today, time: "14:00", location: "القاعة 4" },
-      { title: "حصة التدريب الرياضي", date: today, time: "17:30", location: "الصالة الرياضية" }
-    ]);
+    const mockAppointments = await db.appointments.filter(a => 
+      a.title.includes('محاضرة جامعة محمد خيضر') || 
+      a.title.includes('حصة التدريب الرياضي')
+    ).toArray();
+    for (const apt of mockAppointments) {
+      if (apt.id) await db.appointments.delete(apt.id);
+    }
 
-    // Seed default follow-ups
-    await db.followUps.bulkAdd([
-      { text: "مراجعة كود الواجهة الخلفية مع الصديق", done: false }
-    ]);
+    const mockFollowUps = await db.followUps.filter(f => 
+      f.text.includes('مراجعة كود الواجهة الخلفية مع الصديق')
+    ).toArray();
+    for (const followUp of mockFollowUps) {
+      if (followUp.id) await db.followUps.delete(followUp.id);
+    }
+  } catch (err) {
+    console.warn('Mock data cleanup warning:', err);
+  }
 
-    // Mark as seeded
+  const isSeeded = await db.settings.get('isSeeded');
+  if (!isSeeded) {
     await db.settings.put({ key: 'isSeeded', value: true });
   }
 }
 
-// Hook into db open to ensure defaults are populated
+// Hook into db open to ensure defaults and clean state
 db.on('ready', async () => {
   await initializeDefaults();
 });
